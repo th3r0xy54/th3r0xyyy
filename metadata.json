@@ -1,0 +1,7 @@
+{
+  "name": "FitAI - Akıllı Kalori Takipçisi",
+  "description": "Yapay zeka destekli yemek analizi, kişiselleştirilmiş beslenme planları, video destekli antrenmanlar ve kapsamlı bir sağlık asistanı.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

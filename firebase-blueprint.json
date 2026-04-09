@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User's personal information and fitness goals",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "description": "User's full name" },
+        "age": { "type": "number" },
+        "height": { "type": "number" },
+        "weight": { "type": "number" },
+        "targetWeight": { "type": "number" },
+        "targetWeeks": { "type": "number" },
+        "goal": { "type": "string", "enum": ["lose", "maintain", "gain"] },
+        "dailyCalorieTarget": { "type": "number" },
+        "dailyWorkoutMinutes": { "type": "number" },
+        "excludedExercises": { "type": "array", "items": { "type": "string" } },
+        "workoutCategory": { "type": "string" },
+        "workoutDifficulty": { "type": "string" },
+        "profileImage": { "type": "string" },
+        "completedDays": { "type": "array", "items": { "type": "number" } }
+      },
+      "required": ["fullName", "age", "height", "weight", "targetWeight", "targetWeeks", "goal", "dailyCalorieTarget", "dailyWorkoutMinutes"]
+    },
+    "LogEntry": {
+      "title": "Food Log Entry",
+      "description": "A record of food consumed",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "calories": { "type": "number" },
+        "mealType": { "type": "string", "enum": ["breakfast", "lunch", "dinner", "snack"] },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["id", "name", "calories", "mealType", "timestamp"]
+    },
+    "WorkoutLogEntry": {
+      "title": "Workout Log Entry",
+      "description": "A record of a completed workout session",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "caloriesBurned": { "type": "number" },
+        "duration": { "type": "number" },
+        "timestamp": { "type": "number" },
+        "day": { "type": "number" }
+      },
+      "required": ["id", "caloriesBurned", "duration", "timestamp"]
+    },
+    "ManualActivity": {
+      "title": "Manual Activity",
+      "description": "A manually logged physical activity",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "calories": { "type": "number" },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["id", "name", "calories", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile document"
+    },
+    "/users/{userId}/foodLogs/{logId}": {
+      "schema": "LogEntry",
+      "description": "User's food logs"
+    },
+    "/users/{userId}/workoutLogs/{logId}": {
+      "schema": "WorkoutLogEntry",
+      "description": "User's workout logs"
+    },
+    "/users/{userId}/manualActivities/{activityId}": {
+      "schema": "ManualActivity",
+      "description": "User's manually logged activities"
+    }
+  }
+}

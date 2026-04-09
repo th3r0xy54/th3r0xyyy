@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitAI - Yapay Zeka Destekli Fitness Asistanı</title>
+    <style>
+        :root { --primary: #FF6600; --dark: #1a1a1a; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--dark); color: white; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        header { background: var(--primary); padding: 20px; text-align: center; font-size: 24px; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        #chat-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .message { max-width: 80%; padding: 12px 18px; border-radius: 20px; line-height: 1.5; margin-bottom: 5px; }
+        .user { align-self: flex-end; background: var(--primary); color: white; border-bottom-right-radius: 2px; }
+        .ai { align-self: flex-start; background: #333; color: #eee; border-bottom-left-radius: 2px; }
+        .input-area { background: #222; padding: 20px; display: flex; gap: 10px; border-top: 1px solid #444; }
+        input { flex: 1; padding: 15px; border-radius: 30px; border: none; background: #333; color: white; outline: none; }
+        button { background: var(--primary); color: white; border: none; padding: 10px 25px; border-radius: 30px; cursor: pointer; font-weight: bold; }
+        .stats-btn { background: #444; margin-top: 10px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<header>FitAI: Akıllı Fitness Asistanı</header>
+
+<div id="chat-container">
+    <div class="message ai">Selam! Ben FitAI. Bugün senin için hangi antrenman veya beslenme planını hazırlayalım?</div>
+</div>
+
+<div class="input-area">
+    <input type="text" id="userInput" placeholder="Kaç kalori yakmalıyım? / Program yap...">
+    <button onclick="sendMessage()">Gönder</button>
+</div>
+
+<script type="module">
+    import { GoogleGenerativeAI } from "https://esm.run/@google/generative-ai";
+
+    // Senin API Anahtarın buraya eklendi
+    const API_KEY = "AIzaSyCzacELMLf3mtxGAuHOMcSr8V48fxda33Y";
+    const genAI = new GoogleGenerativeAI(API_KEY);
+
+    async function sendMessage() {
+        const input = document.getElementById('userInput');
+        const container = document.getElementById('chat-container');
+        const text = input.value.trim();
+
+        if (!text) return;
+
+        // Kullanıcı mesajını ekle
+        container.innerHTML += `<div class="message user">${text}</div>`;
+        input.value = '';
+        container.scrollTop = container.scrollHeight;
+
+        try {
+            const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+            const result = await model.generateContent(`Sen profesyonel bir fitness ve beslenme asistanısın. Kısa ve motive edici cevaplar ver. Soru: ${text}`);
+            const response = await result.response;
+            const aiText = response.text();
+
+            // AI mesajını ekle
+            container.innerHTML += `<div class="message ai">${aiText}</div>`;
+            container.scrollTop = container.scrollHeight;
+        } catch (error) {
+            container.innerHTML += `<div class="message ai">Üzgünüm, bir hata oluştu. Lütfen API anahtarını kontrol et.</div>`;
+        }
+    }
+
+    // Enter tuşu desteği
+    document.getElementById('userInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage();
+    });
+
+    window.sendMessage = sendMessage;
+</script>
+
+</body>
+</html>

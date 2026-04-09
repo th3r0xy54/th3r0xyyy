@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - fullName: string (required)
+    //   - age: number (required)
+    //   - height: number (required)
+    //   - weight: number (required)
+    //   - targetWeight: number (required)
+    //   - targetWeeks: number (required)
+    //   - goal: string (required, enum: ['lose', 'maintain', 'gain'])
+    //   - dailyCalorieTarget: number (required)
+    //   - dailyWorkoutMinutes: number (required)
+    //   - excludedExercises: list (optional)
+    //   - workoutCategory: string (optional)
+    //   - workoutDifficulty: string (optional)
+    //   - profileImage: string (optional)
+    //   - completedDays: list (optional)
+    //
+    // Collection: users/{userId}/foodLogs
+    // Document ID: {logId}
+    // Fields:
+    //   - id: string (required)
+    //   - name: string (required)
+    //   - calories: number (required)
+    //   - mealType: string (required, enum: ['breakfast', 'lunch', 'dinner', 'snack'])
+    //   - timestamp: number (required)
+    //
+    // Collection: users/{userId}/workoutLogs
+    // Document ID: {logId}
+    // Fields:
+    //   - id: string (required)
+    //   - caloriesBurned: number (required)
+    //   - duration: number (required)
+    //   - timestamp: number (required)
+    //   - day: number (optional)
+    //
+    // Collection: users/{userId}/manualActivities
+    // Document ID: {activityId}
+    // Fields:
+    //   - id: string (required)
+    //   - name: string (required)
+    //   - calories: number (required)
+    //   - timestamp: number (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUserProfile(data) {
+      return hasRequiredFields(['fullName', 'age', 'height', 'weight', 'targetWeight', 'targetWeeks', 'goal', 'dailyCalorieTarget', 'dailyWorkoutMinutes']) &&
+             data.fullName is string && data.fullName.size() > 0 && data.fullName.size() < 100 &&
+             data.age is number && data.age > 0 && data.age < 120 &&
+             data.height is number && data.height > 50 && data.height < 300 &&
+             data.weight is number && data.weight > 20 && data.weight < 500 &&
+             data.targetWeight is number && data.targetWeight > 20 && data.targetWeight < 500 &&
+             data.targetWeeks is number && data.targetWeeks > 0 && data.targetWeeks < 104 &&
+             data.goal in ['lose', 'maintain', 'gain'] &&
+             data.dailyCalorieTarget is number && data.dailyCalorieTarget > 500 && data.dailyCalorieTarget < 10000 &&
+             data.dailyWorkoutMinutes is number && data.dailyWorkoutMinutes >= 0 && data.dailyWorkoutMinutes < 1440;
+    }
+
+    function isValidLogEntry(data) {
+      return hasRequiredFields(['name', 'calories', 'mealType', 'timestamp']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.calories is number && data.calories >= 0 && data.calories < 10000 &&
+             data.mealType in ['breakfast', 'lunch', 'dinner', 'snack'] &&
+             data.timestamp is number;
+    }
+
+    function isValidWorkoutLogEntry(data) {
+      return hasRequiredFields(['caloriesBurned', 'duration', 'timestamp']) &&
+             data.caloriesBurned is number && data.caloriesBurned >= 0 && data.caloriesBurned < 10000 &&
+             data.duration is number && data.duration > 0 && data.duration < 86400 &&
+             data.timestamp is number;
+    }
+
+    function isValidManualActivity(data) {
+      return hasRequiredFields(['name', 'calories', 'timestamp']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.calories is number && data.calories >= 0 && data.calories < 10000 &&
+             data.timestamp is number;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserProfile(request.resource.data);
+
+      match /foodLogs/{logId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidLogEntry(request.resource.data);
+        allow update: if isOwner(userId) && isValidLogEntry(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /workoutLogs/{logId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidWorkoutLogEntry(request.resource.data);
+        allow update: if isOwner(userId) && isValidWorkoutLogEntry(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /manualActivities/{activityId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidManualActivity(request.resource.data);
+        allow update: if isOwner(userId) && isValidManualActivity(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}
